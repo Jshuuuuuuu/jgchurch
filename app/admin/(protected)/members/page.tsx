@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { RecordControl } from "@/components/admin/record-control";
 
 export default async function Members({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; ministry?: string; page?: string }> }) {
-  const admin = await requireAdmin(["super_admin", "membership_admin"]);
+  const adminCheck = requireAdmin(["super_admin", "membership_admin"]);
   const params = await searchParams;
   // Do not interpolate PostgREST operators supplied by a search string.
   const q = (params.q ?? "").replace(/[^\p{L}\p{N}\s-]/gu, "").trim().slice(0, 100);
@@ -22,7 +22,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   if (q) query = query.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,member_number.ilike.%${q}%`);
   if (status) query = query.eq("status", status);
   if (ministry) query = query.eq("matching.ministry_id", ministry);
-  const [{ data, error, count }, ministries] = await Promise.all([query, db.from("ministries").select("id,name,active").order("name")]);
+  const [admin, { data, error, count }, ministries] = await Promise.all([adminCheck, query, db.from("ministries").select("id,name,active").order("name")]);
   const pageLink = (value: number) => "?" + new URLSearchParams({ q, status, ministry, page: String(value) });
   return <><PageHeading eyebrow="Directory" title="Church members" description="Search the directory and filter by ministry or membership status." action={<Link href="/admin/members/new" className={buttonVariants({ size: "sm" })}>Add member</Link>} />
     <form className="mb-5 flex flex-wrap items-center gap-2">
@@ -39,7 +39,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
           <td className="p-4"><div className="flex flex-wrap gap-1">{m.member_ministries?.length ? m.member_ministries.map((mm: any, i: number) => <Badge key={i}>{mm.ministry?.name ?? "Unavailable ministry"}</Badge>) : <span className="text-muted-foreground">Not assigned</span>}</div></td>
           <td className="p-4">{m.contact_number}<span className="block text-xs text-muted-foreground">{m.email}</span></td>
           <td className="p-4"><Badge className="capitalize">{m.status}</Badge></td>
-          <td className="p-4"><Link href={`/admin/members/${m.id}`} className="text-primary underline">Edit</Link>{admin.role === "super_admin" && <RecordControl kind="member" id={m.id} />}</td>
+          <td className="p-4"><Link prefetch={false} href={`/admin/members/${m.id}`} className="text-primary underline">Edit</Link>{admin.role === "super_admin" && <RecordControl kind="member" id={m.id} />}</td>
         </tr>)}
       </tbody></table></div>}
       <nav aria-label="Member pages" className="mt-5 flex gap-4">{page > 1 && <Link href={pageLink(page - 1)}>Previous</Link>}{(count ?? 0) > page * 50 && <Link href={pageLink(page + 1)}>Next</Link>}</nav>

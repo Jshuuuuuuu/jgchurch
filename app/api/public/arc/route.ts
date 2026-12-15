@@ -15,8 +15,8 @@ export async function POST(request: Request) {
   try {
     const human = await verifyHumanDetailed(value.startedAt, value.website, value.turnstileToken, TURNSTILE_ACTIONS.arc);
     if (!human.ok) return NextResponse.json({ error: human.error, reason: human.reason }, { status: human.status });
-    if (!await rateLimit("arc")) return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429 });
-    const denied = await submissionAccess(value.eventToken);
+    const [allowed, denied] = await Promise.all([rateLimit("arc"), submissionAccess(value.eventToken)]);
+    if (!allowed) return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429 });
     if (denied) return NextResponse.json({ error: denied }, { status: 403 });
     const db = createAdminClient();
     const { error } = await db.rpc("submit_arc_reflection", { p_event_token: value.eventToken, p_entries: value.entries });

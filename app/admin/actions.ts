@@ -11,7 +11,23 @@ async function audit(action: string, entityType: string, entityId?: string, deta
 export async function updateArcStatus(form: FormData) { await requireAdmin(["super_admin","ministry_leader"]); const id = String(form.get("id")); const status = String(form.get("status")); const note = String(form.get("note") ?? "").trim(); const db = await createClient(); await db.from("arc_entries").update({ status, updated_at: new Date().toISOString() }).eq("id", id); if (note) await db.from("admin_actions").insert({ entity_type: "arc_entry", entity_id: id, action: status, notes: note }); await audit("status_updated", "arc_entry", id, { status }); revalidatePath("/admin/arc"); }
 export async function updatePrayerStatus(form: FormData) { await requireAdmin(["super_admin"]); const id = String(form.get("id")); const status = String(form.get("status")); const note = String(form.get("note") ?? "").trim(); const db = await createClient(); await db.from("prayer_requests").update({ status, updated_at: new Date().toISOString() }).eq("id", id); if (note) await db.from("prayer_followups").insert({ prayer_request_id: id, action_type: status, notes: note }); await audit("status_updated", "prayer_request", id, { status }); revalidatePath("/admin/prayers"); }
 function memberValue(form: FormData) { return memberSchema.safeParse({ firstName: form.get("firstName"), middleName: form.get("middleName") || undefined, lastName: form.get("lastName"), birthdate: form.get("birthdate") || undefined, contactNumber: form.get("contactNumber"), email: form.get("email") || "", address: form.get("address") || undefined, status: form.get("status"), dateJoined: form.get("dateJoined") || undefined, notes: form.get("notes") || undefined, ministryIds: form.getAll("ministryIds") }); }
-export async function saveMember(form: FormData) { await requireAdmin(["super_admin","membership_admin"]); const parsed = memberValue(form); if (!parsed.success) redirect("/admin/members/new?error=invalid"); const value = parsed.data; const id = String(form.get("id") || ""); const db = await createClient(); const payload = { first_name: value.firstName, middle_name: value.middleName || null, last_name: value.lastName, birthdate: value.birthdate || null, contact_number: value.contactNumber, email: value.email || null, address: value.address || null, status: value.status, date_joined: value.dateJoined || null, administrative_notes: value.notes || null }; let memberId = id; if (id) await db.from("members").update(payload).eq("id", id); else { const result = await db.from("members").insert(payload).select("id").single(); if (result.error) throw result.error; memberId = result.data.id; } await db.from("member_ministries").delete().eq("member_id", memberId); if (value.ministryIds.length) await db.from("member_ministries").insert(value.ministryIds.map((ministry_id) => ({ member_id: memberId, ministry_id }))); await audit(id ? "updated" : "created", "member", memberId); revalidatePath("/admin/members"); redirect("/admin/members"); }
+export async function saveMember(form: FormData) {
+  await requireAdmin(["super_admin", "membership_admin"]);
+  const parsed = memberValue(form);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the member details." };
+  const value = parsed.data;
+  const id = form.get("id") || null;
+  const db = await createClient();
+  const payload = { first_name: value.firstName, middle_name: value.middleName || null, last_name: value.lastName, birthdate: value.birthdate || null, contact_number: value.contactNumber, email: value.email || null, address: value.address || null, status: value.status, date_joined: value.dateJoined || null, administrative_notes: value.notes || null };
+  const { data, error } = await db.rpc("save_member", {
+    p_id: id, p_member: payload, p_ministries: value.ministryIds,
+  });
+  if (error || !data) return { error: error?.code === "PGRST202"
+    ? "Member saving requires database migration 007. Please contact the administrator."
+    : "Could not confirm the save. Check the directory before trying again." };
+  revalidatePath("/admin/members");
+  redirect("/admin/members");
+}
 export async function archiveMember(form: FormData) { await requireAdmin(["super_admin","membership_admin"]); const id = String(form.get("id")); const db = await createClient(); await db.from("members").update({ archived: true, archived_at: new Date().toISOString() }).eq("id", id); await audit("archived", "member", id); revalidatePath("/admin/members"); }
 export async function createEvent(_state: { error: string }, form: FormData): Promise<{ error: string }> {
   await requireAdmin(["super_admin", "ministry_leader"]);

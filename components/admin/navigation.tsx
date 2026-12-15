@@ -19,7 +19,7 @@ export function AdminNavigation({ role }: { role: string }) {
   return <nav aria-label="Administration" className="flex gap-1 overflow-x-auto px-4 pb-4 lg:block lg:space-y-1 lg:px-3">
     {links.filter(link => !link.roles || link.roles.includes(role)).map(({ href, label, icon: Icon }) => {
       const active = pathname === href || pathname.startsWith(href + "/");
-      return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-[background-color,color,transform] duration-150 active:scale-[.98] motion-reduce:transform-none motion-reduce:transition-none ${active ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}><Icon aria-hidden="true" className="size-4" />{label}</Link>;
+      return <Link prefetch={false} key={href} href={href} aria-current={active ? "page" : undefined} className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-[background-color,color,transform] duration-150 active:scale-[.98] motion-reduce:transform-none motion-reduce:transition-none ${active ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}><Icon aria-hidden="true" className="size-4" />{label}</Link>;
     })}
   </nav>;
 }

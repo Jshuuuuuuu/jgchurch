@@ -17,8 +17,8 @@ export async function POST(request: Request) {
   try {
     const human = await verifyHumanDetailed(value.startedAt, value.website, value.turnstileToken, TURNSTILE_ACTIONS.registration);
     if (!human.ok) return NextResponse.json({ error: human.error, reason: human.reason }, { status: human.status });
-    if (!await rateLimit("registration")) return NextResponse.json({ error: "Too many registration attempts. Please try again later." }, { status: 429 });
-    const event = await getPublicEvent(value.eventToken);
+    const [allowed, event] = await Promise.all([rateLimit("registration"), getPublicEvent(value.eventToken)]);
+    if (!allowed) return NextResponse.json({ error: "Too many registration attempts. Please try again later." }, { status: 429 });
     if (!event) return NextResponse.json({ error: "This event link is inactive or expired. Ask the organizer for a current link." }, { status: 400 });
     const problem = registrationProblem(event.event_type, value);
     if (problem) return NextResponse.json({ error: problem }, { status: 400 });
