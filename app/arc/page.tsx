@@ -15,7 +15,7 @@ export default async function ArcPage({ searchParams }: { searchParams: Promise<
   try {
     const db = await createClient();
     const [denied, result] = await Promise.all([
-      submissionAccess(token),
+      submissionAccess(token, "arc"),
       db.from("ministry_areas").select("id,name").eq("active", true).order("sort_order"),
     ]);
     message = denied;

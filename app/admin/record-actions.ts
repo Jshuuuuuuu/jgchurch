@@ -4,6 +4,18 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
+export async function changeMainQR(_state: string, form: FormData) {
+  await requireAdmin(["super_admin"]);
+  const change = String(form.get("change"));
+  if (!/^(enabled|arc|prayer)-(on|off)$/.test(change)) return "Invalid setting.";
+  const [key, value] = change.split("-");
+  const db = await createClient();
+  const { error } = await db.rpc("set_main_qr", { p_switch: key, p_enabled: value === "on" });
+  if (error) return "Could not confirm this change. Refresh to check the current settings.";
+  revalidatePath("/admin/qr");
+  return "";
+}
+
 export async function permanentlyDeleteRecord(_state: { error: string }, form: FormData) {
   await requireAdmin(["super_admin"]);
   const parsed = z.object({

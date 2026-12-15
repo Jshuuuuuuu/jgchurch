@@ -19,4 +19,4 @@ export function validAttendanceDate(value: string, now = new Date()) {
     && date.getUTCDay() === 0 && value <= philippineDate(now);
 }
 
-export const QR_REQUIRED_MESSAGE = "Please scan an active Sunday Service QR code or use the link shared by the church. ARC reflections and prayer requests are available any day while the event and link are active and the link has not expired.";
+export const QR_REQUIRED_MESSAGE = "Please scan the Main QR or an active Sunday Service QR, or use the link shared by the church.";

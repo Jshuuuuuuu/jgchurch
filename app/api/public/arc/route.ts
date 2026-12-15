@@ -15,12 +15,12 @@ export async function POST(request: Request) {
   try {
     const human = await verifyHumanDetailed(value.startedAt, value.website, value.turnstileToken, TURNSTILE_ACTIONS.arc);
     if (!human.ok) return NextResponse.json({ error: human.error, reason: human.reason }, { status: human.status });
-    const [allowed, denied] = await Promise.all([rateLimit("arc"), submissionAccess(value.eventToken)]);
+    const [allowed, denied] = await Promise.all([rateLimit("arc"), submissionAccess(value.eventToken, "arc")]);
     if (!allowed) return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429 });
     if (denied) return NextResponse.json({ error: denied }, { status: 403 });
     const db = createAdminClient();
     const { error } = await db.rpc("submit_arc_reflection", { p_event_token: value.eventToken, p_entries: value.entries });
-    if (error?.code === "22023") return NextResponse.json({ error: "ARC requires an active, unexpired church QR link." }, { status: 403 });
+    if (error?.code === "22023") return NextResponse.json({ error: "This form is closed or the church link has expired." }, { status: 403 });
     if (error) throw new Error("Submission unavailable");
     return NextResponse.json({ ok: true });
   } catch {

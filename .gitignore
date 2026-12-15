@@ -8,3 +8,8 @@ out
 coverage
 *.log
 *.tsbuildinfo
+
+# Keep the Supabase schema and migrations local.
+/supabase/migrations/
+/supabase/schema.sql
+/supabase/schemas/
