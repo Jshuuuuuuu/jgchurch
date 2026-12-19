@@ -4,6 +4,21 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
+export async function emptyTrash(_state: string, form: FormData) {
+  await requireAdmin(["super_admin"]);
+  const revision = form.get("revision");
+  if (form.get("confirmation") !== "DELETE ALL" || typeof revision !== "string" || !/^[a-f0-9]{32}$/.test(revision)) {
+    return "Review Trash and type DELETE ALL exactly.";
+  }
+  const db = await createClient();
+  const { error } = await db.rpc("empty_trash", { p_revision: revision, p_confirmation: "DELETE ALL" });
+  if (error) return error.code === "22023"
+    ? "Trash changed. Refresh and review the updated counts before deleting."
+    : "Could not confirm deletion. Refresh Trash before trying again.";
+  revalidatePath("/admin", "layout");
+  return "";
+}
+
 export async function changeMainQR(_state: string, form: FormData) {
   await requireAdmin(["super_admin"]);
   const change = String(form.get("change"));

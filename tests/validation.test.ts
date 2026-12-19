@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { arcSubmissionSchema, prayerRequestSchema } from "../lib/validation";
+import { arcSubmissionSchema, memberSchema, prayerRequestSchema } from "../lib/validation";
+describe("member contact details", () => {
+  const member = { firstName: "Test", lastName: "Member", status: "new" };
+  it("accepts either, both or neither", () => {
+    for (const contactNumber of [undefined, " ", "12345678"]) {
+      for (const email of [undefined, "", "member@example.com"]) {
+        expect(memberSchema.safeParse({ ...member, contactNumber, email }).success).toBe(true);
+      }
+    }
+  });
+  it("checks supplied values", () => {
+    expect(memberSchema.safeParse({ ...member, contactNumber: "123" }).success).toBe(false);
+    expect(memberSchema.safeParse({ ...member, email: "invalid" }).success).toBe(false);
+  });
+});
 const ids = ["00000000-0000-4000-8000-000000000001","00000000-0000-4000-8000-000000000002","00000000-0000-4000-8000-000000000003"];
 const types = ["affirmation","recommendation","correction"] as const;
 describe("ARC submission validation", () => {

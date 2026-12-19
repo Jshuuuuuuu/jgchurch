@@ -37,7 +37,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
         {(data as any[]).map(m => <tr key={m.id} className="border-t transition-colors hover:bg-muted/40 motion-reduce:transition-none">
           <td className="p-4"><strong>{m.last_name}, {m.first_name}</strong><span className="block text-xs text-muted-foreground">{m.member_number}</span></td>
           <td className="p-4"><div className="flex flex-wrap gap-1">{m.member_ministries?.length ? m.member_ministries.map((mm: any, i: number) => <Badge key={i}>{mm.ministry?.name ?? "Unavailable ministry"}</Badge>) : <span className="text-muted-foreground">Not assigned</span>}</div></td>
-          <td className="p-4">{m.contact_number}<span className="block text-xs text-muted-foreground">{m.email}</span></td>
+          <td className="p-4">{m.contact_number || (!m.email && "—")}<span className="block text-xs text-muted-foreground">{m.email}</span></td>
           <td className="p-4"><Badge className="capitalize">{m.status}</Badge></td>
           <td className="p-4"><Link prefetch={false} href={`/admin/members/${m.id}`} className="text-primary underline">Edit</Link>{admin.role === "super_admin" && <RecordControl kind="member" id={m.id} />}</td>
         </tr>)}
